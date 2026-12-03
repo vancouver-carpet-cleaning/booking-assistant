@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner Dashboard — Vancouver Carpet Cleaning</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+  body { margin: 0; background: #eef7f8; color: #123; }
+  header { background: linear-gradient(135deg, #0b6fa4, #0aa6a6); color: #fff; padding: 16px; text-align: center; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 14px; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+  .btn { padding: 9px 14px; border: 0; border-radius: 9px; background: #0b6fa4; color: #fff; cursor: pointer; margin: 2px; }
+  .btn.ok { background: #1a9e54; } .btn.no { background: #c0392b; } .btn.alt { background: #0aa6a6; }
+  input, textarea { width: 100%; padding: 9px; border: 1px solid #bcd; border-radius: 8px; margin: 4px 0 8px; }
+  .row { border-bottom: 1px solid #e3eeee; padding: 8px 0; }
+  .badge { background: #c0392b; color: #fff; border-radius: 50%; padding: 1px 8px; font-size: .8rem; }
+  h2 { font-size: 1.05rem; color: #0b6fa4; margin: 4px 0 10px; }
+</style>
+</head>
+<body>
+<header><h1 style="margin:0;font-size:1.2rem">Owner Dashboard</h1></header>
+<div class="wrap">
+  <div class="card" id="loginCard">
+    <label>Owner access code</label><input id="code" type="password">
+    <button class="btn" id="loginBtn">Enter</button><div id="loginMsg"></div>
+  </div>
+  <div id="dash" style="display:none">
+    <div class="card"><h2>Booking requests <span class="badge" id="pendCount">0</span></h2><div id="bookings"></div></div>
+    <div class="card"><h2>Negotiations</h2><div id="negs"></div></div>
+    <div class="card"><h2>Block a slot / day</h2>
+      <input type="date" id="blDate"><input type="time" id="blTime">
+      <button class="btn alt" id="blBtn">Block slot</button><button class="btn alt" id="blDayBtn">Block whole day</button>
+      <div id="blockedList"></div></div>
+    <div class="card"><h2>Invoices</h2><div id="invoices"></div></div>
+    <div class="card"><h2>Settings (JSON: services, prices, hours, FAQ)</h2>
+      <textarea id="settingsJson" rows="16"></textarea>
+      <button class="btn" id="saveSettings">Save settings</button><div id="setMsg"></div></div>
+  </div>
+</div>
+<script>
+let CODE = '', DB = null;
+const $ = id => document.getElementById(id);
+async function api(p, opts = {}) { opts.headers = { 'Content-Type': 'application/json', 'x-owner-code': CODE, ...(opts.headers || {}) };
+  const r = await fetch(p, opts); if (r.status === 401) throw new Error('unauthorized'); return r.json(); }
+async function refresh() { DB = await api('/api/owner/all'); render(); }
+function render() {
+  const pend = DB.bookings.filter(b => b.status === 'pending');
+  $('pendCount').textContent = pend.length;
+  $('bookings').innerHTML = DB.bookings.slice().reverse().map(b => `<div class="row">📅 ${b.date} ${b.time} — <b>${b.name}</b> (${b.phone})<br>${b.serviceName} — ${b.details} — $${b.estimate} — <b>${b.status}</b>
+    ${b.status === 'pending' ? `<br><button class="btn ok" onclick="decide('${b.id}','approve')">Approve</button><button class="btn no" onclick="decide('${b.id}','reject')">Reject</button>` : ''}
+    <button class="btn alt" onclick="invoiceFrom('${b.id}')">Create invoice</button></div>`).join('') || '—';
+  $('negs').innerHTML = DB.negotiations.slice().reverse().map(n => `<div class="row">💬 ${n.serviceName} — quoted $${n.quoted}, offer $${n.offered}${n.counter ? ', counter $' + n.counter : ''} — <b>${n.name}</b> (${n.phone}) — ${n.status}
+    ${n.status === 'pending' ? `<br><button class="btn ok" onclick="neg('${n.id}','accept')">Accept</button><button class="btn no" onclick="neg('${n.id}','decline')">Decline</button><button class="btn alt" onclick="counter('${n.id}')">Counter</button>` : ''}</div>`).join('') || '—';
+  $('blockedList').innerHTML = DB.blocked.map(b => `<div class="row">🚫 ${b.date} ${b.time === 'ALL' ? '(all day)' : b.time} <button class="btn no" onclick="unblock('${b.date}','${b.time}')">Unblock</button></div>`).join('');
+  $('invoices').innerHTML = DB.invoices.slice().reverse().map(i => `<div class="row">🧾 ${i.customer} — ${i.description} — $${i.amount} — ${i.status}
+    ${i.status === 'unpaid' ? `<button class="btn ok" onclick="invPaid('${i.id}')">Mark paid</button>` : ''}</div>`).join('') || '—';
+  $('settingsJson').value = JSON.stringify(DB.settings, null, 2);
+}
+window.decide = async (id, decision) => { await api('/api/owner/booking-decision', { method: 'POST', body: JSON.stringify({ id, decision }) }); refresh(); };
+window.neg = async (id, decision) => { await api('/api/owner/negotiation-decision', { method: 'POST', body: JSON.stringify({ id, decision }) }); refresh(); };
+window.counter = async id => { const c = prompt('Counter price ($)'); if (c) { await api('/api/owner/negotiation-decision', { method: 'POST', body: JSON.stringify({ id, decision: 'counter', counter: +c }) }); refresh(); } };
+window.unblock = async (date, time) => { await api('/api/owner/block', { method: 'POST', body: JSON.stringify({ date, time, unblock: true }) }); refresh(); };
+window.invoiceFrom = async id => { const b = DB.bookings.find(x => x.id === id);
+  await api('/api/owner/invoices', { method: 'POST', body: JSON.stringify({ bookingId: id, customer: b.name, phone: b.phone, description: b.serviceName + ' — ' + b.details, amount: b.estimate }) }); refresh(); };
+window.invPaid = async id => { await api('/api/owner/invoice-status', { method: 'POST', body: JSON.stringify({ id, status: 'paid' }) }); refresh(); };
+$('blBtn').onclick = async () => { await api('/api/owner/block', { method: 'POST', body: JSON.stringify({ date: $('blDate').value, time: $('blTime').value }) }); refresh(); };
+$('blDayBtn').onclick = async () => { await api('/api/owner/block', { method: 'POST', body: JSON.stringify({ date: $('blDate').value, time: 'ALL' }) }); refresh(); };
+$('saveSettings').onclick = async () => { try { await api('/api/owner/settings', { method: 'POST', body: $('settingsJson').value }); $('setMsg').textContent = 'Saved ✅'; refresh(); } catch { $('setMsg').textContent = 'Invalid JSON'; } };
+$('loginBtn').onclick = async () => { CODE = $('code').value; try { await refresh(); $('loginCard').style.display = 'none'; $('dash').style.display = 'block'; }
+  catch { $('loginMsg').textContent = 'Wrong code'; } };
+</script>
+</body>
+</html>

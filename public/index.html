@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vancouver Carpet Cleaning — Book Online</title>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+  body { margin: 0; background: #eef7f8; color: #123; }
+  header { background: linear-gradient(135deg, #0b6fa4, #0aa6a6); color: #fff; padding: 18px; text-align: center; }
+  header h1 { margin: 0; font-size: 1.3rem; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 14px; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tabs button { flex: 1; padding: 10px 4px; border: 0; border-radius: 10px; background: #d7ecec; cursor: pointer; font-size: .9rem; }
+  .tabs button.on { background: #0b6fa4; color: #fff; }
+  .svc { border: 1px solid #cfe6e6; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .svc h3 { margin: 2px 0 8px; font-size: 1rem; color: #0b6fa4; }
+  .item { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
+  .stepper { display: flex; align-items: center; gap: 10px; }
+  .stepper button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: #0aa6a6; color: #fff; font-size: 1.1rem; cursor: pointer; }
+  .stepper b { min-width: 20px; text-align: center; }
+  .price { color: #0b6fa4; font-weight: 600; font-size: .9rem; }
+  .btn { display: block; width: 100%; padding: 13px; border: 0; border-radius: 12px; background: #0b6fa4; color: #fff; font-size: 1rem; cursor: pointer; margin-top: 10px; }
+  .btn.alt { background: #0aa6a6; } .btn.ghost { background: #d7ecec; color: #123; }
+  input, select { width: 100%; padding: 11px; border: 1px solid #bcd; border-radius: 10px; margin: 6px 0 10px; font-size: 1rem; }
+  .slot { display: inline-block; padding: 8px 12px; margin: 3px; border-radius: 8px; background: #d7ecec; cursor: pointer; border: 0; }
+  .slot.on { background: #0b6fa4; color: #fff; } .slot:disabled { opacity: .35; cursor: default; }
+  .chip { display: block; width: 100%; text-align: start; padding: 10px; margin: 5px 0; border: 1px solid #cfe6e6; background: #f4fbfb; border-radius: 10px; cursor: pointer; }
+  .total { font-size: 1.15rem; font-weight: 700; color: #0b6fa4; }
+  .lang { position: absolute; top: 14px; inset-inline-end: 14px; background: #fff; color: #0b6fa4; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-weight: 700; }
+  .st-pending { color: #b8860b; } .st-approved { color: green; } .st-rejected, .st-declined { color: #c00; }
+  .hidden { display: none; } small { color: #567; }
+</style>
+</head>
+<body>
+<header style="position:relative">
+  <button class="lang" id="langBtn">فارسی</button>
+  <h1 id="bizName">Vancouver Carpet Cleaning</h1>
+  <div data-i="tagline">Book online in seconds — 24/7</div>
+</header>
+<div class="wrap">
+  <div class="tabs">
+    <button id="tab-book" class="on" data-i="tabBook">New booking</button>
+    <button id="tab-qa" data-i="tabQa">Questions &amp; answers</button>
+    <button id="tab-track" data-i="tabTrack">Track booking</button>
+  </div>
+
+  <section id="pane-book">
+    <div class="card">
+      <div data-i="pick">Choose what you need — set the quantities:</div>
+      <div id="services" style="margin-top:10px"></div>
+      <button class="btn" id="quoteBtn" data-i="calc">Calculate total</button>
+      <div id="quoteBox" class="hidden" style="margin-top:12px">
+        <div class="total" id="quoteText"></div>
+        <button class="btn alt" id="toTimeBtn" data-i="bookQ">Book at this price</button>
+        <button class="btn ghost" id="negBtn" data-i="neg">Negotiate price</button>
+      </div>
+      <div id="negBox" class="hidden" style="margin-top:12px">
+        <label data-i="yourOffer">Your offer ($)</label>
+        <input id="negOffer" type="number" min="1">
+        <label data-i="name">Name</label><input id="negName">
+        <label data-i="phone">Phone</label><input id="negPhone">
+        <button class="btn" id="negSend" data-i="sendOffer">Send offer</button>
+        <div id="negMsg"></div>
+      </div>
+    </div>
+    <div class="card hidden" id="timeCard">
+      <div data-i="pickDay">Pick a day and time:</div>
+      <input type="date" id="bkDate">
+      <div id="slots"></div>
+      <label data-i="name">Name</label><input id="bkName">
+      <label data-i="phone">Phone</label><input id="bkPhone">
+      <button class="btn" id="bookBtn" data-i="confirm">Confirm booking</button>
+      <div id="bookMsg" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section id="pane-qa" class="hidden"><div class="card"><div id="faq"></div></div></section>
+
+  <section id="pane-track" class="hidden">
+    <div class="card">
+      <label data-i="phone">Phone</label><input id="trPhone">
+      <button class="btn" id="trBtn" data-i="trackBtn">Track</button>
+      <div id="trOut" style="margin-top:10px"></div>
+    </div>
+  </section>
+</div>
+<script>
+let S = null, lang = 'en';
+const T = {
+  en: { tagline: 'Book online in seconds — 24/7', tabBook: 'New booking', tabQa: 'Questions & answers', tabTrack: 'Track booking',
+    pick: 'Choose what you need — set the quantities:', calc: 'Calculate total', bookQ: 'Book at this price', neg: 'Negotiate price',
+    yourOffer: 'Your offer ($)', name: 'Name', phone: 'Phone', sendOffer: 'Send offer', pickDay: 'Pick a day and time:',
+    confirm: 'Confirm booking', trackBtn: 'Track', total: 'Total', pending: 'Waiting for owner approval', offerSent: 'Offer sent! Track it with your phone number.',
+    each: 'each' },
+  fa: { tagline: 'رزرو آنلاین در چند ثانیه — ۲۴/۷', tabBook: 'رزرو جدید', tabQa: 'سؤالات و پاسخ‌ها', tabTrack: 'پیگیری رزرو',
+    pick: 'خدمت موردنیاز رو انتخاب کن و تعداد رو مشخص کن:', calc: 'محاسبه جمع قیمت', bookQ: 'با این قیمت رزرو کن', neg: 'چانه‌زنی قیمت',
+    yourOffer: 'پیشنهاد شما ($)', name: 'نام', phone: 'تلفن', sendOffer: 'ارسال پیشنهاد', pickDay: 'روز و ساعت رو انتخاب کن:',
+    confirm: 'تأیید رزرو', trackBtn: 'پیگیری', total: 'جمع', pending: 'در انتظار تأیید صاحب بیزینس', offerSent: 'پیشنهاد ارسال شد! با شماره تلفنت پیگیریش کن.',
+    each: 'دانه‌ای' }
+};
+const $ = id => document.getElementById(id);
+const selections = () => S.services.map(svc => ({ serviceId: svc.id, items: Object.fromEntries(svc.items.map(it => [it.id, +(document.querySelector(`[data-q="${svc.id}:${it.id}"]`)?.textContent || 0)])) }));
+async function api(p, opts) { const r = await fetch(p, opts); return r.json(); }
+
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i]').forEach(el => { const k = el.dataset.i; if (T[lang][k]) el.textContent = T[lang][k]; });
+  $('langBtn').textContent = lang === 'en' ? 'فارسی' : 'English';
+  renderServices(); renderFaq();
+}
+function renderServices() {
+  $('services').innerHTML = S.services.map(svc => `<div class="svc"><h3>${lang === 'fa' ? svc.nameFa : svc.nameEn}</h3>` +
+    svc.items.map(it => `<div class="item"><span>${lang === 'fa' ? it.labelFa : it.labelEn} — <span class="price">$${it.unitPrice}</span></span>
+      <span class="stepper"><button data-dec="${svc.id}:${it.id}">−</button><b data-q="${svc.id}:${it.id}">0</b><button data-inc="${svc.id}:${it.id}">+</button></span></div>`).join('') + '</div>').join('');
+  document.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { const el = document.querySelector(`[data-q="${b.dataset.inc}"]`); el.textContent = +el.textContent + 1; });
+  document.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { const el = document.querySelector(`[data-q="${b.dataset.dec}"]`); el.textContent = Math.max(0, +el.textContent - 1); });
+}
+function renderFaq() {
+  const priceQ = { qEn: 'What are your prices?', qFa: 'قیمت‌هاتون چنده؟',
+    aEn: S.services.map(s => s.items.map(i => `${i.labelEn}: $${i.unitPrice}`).join(', ')).join(' | '),
+    aFa: S.services.map(s => s.items.map(i => `${i.labelFa}: $${i.unitPrice}`).join('، ')).join(' | ') };
+  $('faq').innerHTML = '';
+  [...S.faq, priceQ].forEach(f => {
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = lang === 'fa' ? f.qFa : f.qEn;
+    const a = document.createElement('div'); a.className = 'hidden'; a.style.padding = '6px 4px'; a.textContent = lang === 'fa' ? f.aFa : f.aEn;
+    b.onclick = () => a.classList.toggle('hidden'); $('faq').append(b, a);
+  });
+}
+async function quote() { return api('/api/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ selections: selections() }) }); }
+
+$('quoteBtn').onclick = async () => { const q = await quote(); if (!q.total) { $('quoteBox').classList.add('hidden'); return; }
+  $('quoteText').textContent = `${T[lang].total}: $${q.total} — ${q.details}`; $('quoteBox').classList.remove('hidden'); };
+$('toTimeBtn').onclick = () => { $('timeCard').classList.remove('hidden'); $('timeCard').scrollIntoView({ behavior: 'smooth' }); };
+$('negBtn').onclick = () => $('negBox').classList.toggle('hidden');
+$('negSend').onclick = async () => { const r = await api('/api/negotiations', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ selections: selections(), name: $('negName').value, phone: $('negPhone').value, offered: +$('negOffer').value }) });
+  $('negMsg').textContent = r.ok ? T[lang].offerSent : 'Error'; };
+
+let chosenTime = null;
+$('bkDate').onchange = async () => { const d = await api('/api/availability?date=' + $('bkDate').value);
+  $('slots').innerHTML = ''; chosenTime = null;
+  d.slots.forEach(s => { const b = document.createElement('button'); b.className = 'slot'; b.textContent = s.time; b.disabled = !s.available;
+    b.onclick = () => { chosenTime = s.time; document.querySelectorAll('.slot').forEach(x => x.classList.remove('on')); b.classList.add('on'); }; $('slots').appendChild(b); }); };
+$('bookBtn').onclick = async () => { const r = await api('/api/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ selections: selections(), date: $('bkDate').value, time: chosenTime, name: $('bkName').value, phone: $('bkPhone').value }) });
+  $('bookMsg').innerHTML = r.ok ? `✅ <b>${r.booking.tracking}</b> — ${T[lang].pending}` : ('⚠️ ' + (r.error === 'taken' ? 'Slot taken' : 'Error')); };
+
+$('trBtn').onclick = async () => { const d = await api('/api/track?phone=' + encodeURIComponent($('trPhone').value));
+  $('trOut').innerHTML =
+    d.bookings.map(b => `<div>📅 ${b.date} ${b.time} — ${b.serviceName} ($${b.estimate}) — <b class="st-${b.status}">${b.status}</b> <small>${b.tracking}</small></div>`).join('') +
+    d.negotiations.map(n => `<div>💬 ${n.serviceName}: $${n.quoted} → offer $${n.offered} — <b class="st-${n.status}">${n.status}${n.counter ? ' ($' + n.counter + ')' : ''}</b></div>`).join('') +
+    d.invoices.map(i => `<div>🧾 ${i.description} — $${i.amount} — <b>${i.status}</b></div>`).join('') || '—'; };
+
+[['book', 'pane-book'], ['qa', 'pane-qa'], ['track', 'pane-track']].forEach(([t, p]) => { $('tab-' + t).onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on')); $('tab-' + t).classList.add('on');
+  ['pane-book', 'pane-qa', 'pane-track'].forEach(x => $(x).classList.add('hidden')); $(p).classList.remove('hidden'); }; });
+$('langBtn').onclick = () => { lang = lang === 'en' ? 'fa' : 'en'; applyLang(); };
+
+(async () => { S = await api('/api/settings'); $('bizName').textContent = S.businessName; applyLang(); })();
+</script>
+</body>
+</html>
