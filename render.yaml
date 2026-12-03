@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: ai-booking-assistant
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: OWNER_CODE
+        sync: false
